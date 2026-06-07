@@ -1,0 +1,47 @@
+### 1. Đăng ký người dùng mới (Tùy chọn)
+POST http://localhost:8080/api/inventory/auth/register
+Content-Type: application/json
+
+{
+  "username": "newuser",
+  "password": "password123",
+  "email": "newuser@example.com"
+}
+
+### 2. Đăng nhập lấy Token (Sử dụng tài khoản mẫu testuser được tạo sẵn tự động)
+POST http://localhost:8080/api/inventory/auth/login
+Content-Type: application/json
+
+{
+  "username": "testuser",
+  "password": "password123"
+}
+
+> {%
+    client.global.set("access_token", response.body.access_token);
+    client.global.set("refresh_token", response.body.refresh_token);
+%}
+
+### 3. Gọi API my-summary thống kê dữ liệu
+# Mong đợi trả về:
+# total_spent: 550.0 (2 x 100 của sản phẩm A + 1 x 200 của sản phẩm B + 1 x 150 của sản phẩm C)
+# purchased_items: ["Sản phẩm A", "Sản phẩm B", "Sản phẩm C"] (không trùng lặp)
+GET http://localhost:8080/api/inventory/orders/my-summary
+Authorization: Bearer {{access_token}}
+
+### 4. Đăng xuất (Revoke tất cả Token)
+POST http://localhost:8080/api/inventory/auth/logout
+Authorization: Bearer {{access_token}}
+
+### 5. Gọi lại API my-summary bằng token đã bị revoke
+# Mong đợi trả về: 401 Unauthorized (Phiên đăng nhập đã bị thu hồi hoặc đã đăng xuất)
+GET http://localhost:8080/api/inventory/orders/my-summary
+Authorization: Bearer {{access_token}}
+
+### 6. Thử làm mới Token bằng Refresh Token (Nếu cần)
+POST http://localhost:8080/api/inventory/auth/refresh
+Content-Type: application/json
+
+{
+  "refresh_token": "{{refresh_token}}"
+}
